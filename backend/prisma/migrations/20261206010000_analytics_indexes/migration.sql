@@ -1,0 +1,10 @@
+CREATE INDEX "contacts_list_id_created_at_idx" ON "contacts" ("list_id", "created_at");
+CREATE INDEX "campaigns_status_created_at_idx" ON "campaigns" ("status", "created_at");
+CREATE INDEX "campaigns_created_at_idx" ON "campaigns" ("created_at");
+CREATE INDEX "send_logs_campaign_id_created_at_idx" ON "send_logs" ("campaign_id", "created_at");
+CREATE INDEX "send_logs_status_created_at_idx" ON "send_logs" ("status", "created_at");
+CREATE INDEX "send_logs_created_at_idx" ON "send_logs" ("created_at");
+CREATE INDEX "send_logs_updated_at_idx" ON "send_logs" ("updated_at");
+CREATE INDEX "suppressions_created_at_idx" ON "suppressions" ("created_at");
+CREATE INDEX "webhook_events_event_type_created_at_idx" ON "webhook_events" ("event_type", "created_at");
+CREATE INDEX "webhook_events_created_at_idx" ON "webhook_events" ("created_at");

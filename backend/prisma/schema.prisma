@@ -1,0 +1,578 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  MEMBER
+}
+
+enum SuppressionReason {
+  HARD_BOUNCE
+  SPAM_COMPLAINT
+  UNSUBSCRIBE
+  MANUAL
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  SENDING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum SendStatus {
+  QUEUED
+  SENT
+  FAILED
+  BOUNCED
+  COMPLAINED
+  SKIPPED
+}
+
+enum AutomationStatus {
+  RUNNING
+  AWAITING_APPROVAL
+  PENDING_APPROVAL
+  DISPATCHING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum SequenceStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+  ARCHIVED
+}
+
+enum SequenceStepType {
+  EMAIL
+  WAIT
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  REPLIED
+  BOUNCED
+  UNSUBSCRIBED
+  COMPLAINED
+  PAUSED
+  STOPPED
+}
+
+enum ReplyClassification {
+  POSITIVE
+  OOO
+  UNSUBSCRIBE
+  NEUTRAL
+}
+
+enum WarmupStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  STOPPED_BY_BREAKER
+}
+
+enum VerificationJobStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id           String          @id @default(cuid())
+  email        String          @unique
+  name         String
+  passwordHash String          @map("password_hash")
+  role         UserRole        @default(MEMBER)
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+  templates           Template[]
+  lists               RecipientList[]
+  campaigns           Campaign[]
+  automationRuns      AutomationRun[]
+  attachments         StoredAttachment[]
+  sequences           Sequence[]
+  warmupPlans         WarmupPlan[]
+  verificationBatches VerificationBatch[]
+
+  @@map("users")
+}
+
+model Template {
+  id          String     @id @default(cuid())
+  name        String
+  subject     String
+  htmlBody    String     @map("html_body")
+  textBody    String     @map("text_body")
+    preheader   String?    @map("preheader")
+    attachments Json       @default("[]")
+  variables   String[]   @default([])
+  createdById String?    @map("created_by_id")
+  createdBy   User?      @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+  campaigns     Campaign[]
+  sequenceSteps SequenceStep[]
+  warmupPlans   WarmupPlan[]
+
+  @@map("templates")
+}
+
+model RecipientList {
+  id          String       @id @default(cuid())
+  name        String
+  description String?
+  createdById String?      @map("created_by_id")
+  createdBy   User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+  contacts    Contact[]
+  campaigns   Campaign[]
+  sequences   Sequence[]
+  warmupPlans WarmupPlan[]
+
+  @@map("recipient_lists")
+}
+
+model Contact {
+  id         String        @id @default(cuid())
+  listId     String        @map("list_id")
+  list       RecipientList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  email      String
+  firstName  String?       @map("first_name")
+  lastName   String?       @map("last_name")
+  company    String?
+  customData Json          @default("{}") @map("custom_data")
+  createdAt  DateTime      @default(now()) @map("created_at")
+  updatedAt  DateTime      @updatedAt @map("updated_at")
+  sendLogs            SendLog[]
+  sequenceEnrollments SequenceEnrollment[]
+
+  @@unique([listId, email])
+  @@index([email])
+  @@index([listId, createdAt])
+  @@map("contacts")
+}
+
+model Suppression {
+  id        String            @id @default(cuid())
+  email     String            @unique
+  reason    SuppressionReason
+  source    String?
+  notes     String?
+  createdAt DateTime          @default(now()) @map("created_at")
+
+  @@index([reason])
+  @@index([createdAt])
+  @@map("suppressions")
+}
+
+model Campaign {
+  id              String         @id @default(cuid())
+  name            String
+  subjectOverride String?        @map("subject_override")
+    attachments     Json           @default("[]")
+  templateId      String         @map("template_id")
+  template        Template       @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  listId          String         @map("list_id")
+  list            RecipientList  @relation(fields: [listId], references: [id], onDelete: Restrict)
+  status          CampaignStatus @default(DRAFT)
+  scheduledAt     DateTime?      @map("scheduled_at")
+  startedAt       DateTime?      @map("started_at")
+  completedAt     DateTime?      @map("completed_at")
+  totalRecipients Int            @default(0) @map("total_recipients")
+  suppressedCount Int            @default(0) @map("suppressed_count")
+  createdById     String?        @map("created_by_id")
+  createdBy       User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+  sendLogs        SendLog[]
+
+  @@index([status])
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@map("campaigns")
+}
+
+model SendLog {
+  id                String     @id @default(cuid())
+  campaignId        String     @map("campaign_id")
+  campaign          Campaign   @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contactId         String?    @map("contact_id")
+  contact           Contact?   @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  recipientEmail    String     @map("recipient_email")
+  fromEmail         String?    @map("from_email")
+  status            SendStatus @default(QUEUED)
+  provider          String?
+  providerMessageId String?    @map("provider_message_id")
+  providerBulkId    String?    @map("provider_bulk_id")
+  cost              Float?
+  currency          String?
+  attempts          Int        @default(0)
+  lastError         String?    @map("last_error")
+  sandboxRerouted   Boolean    @default(false) @map("sandbox_rerouted")
+  sandboxTarget     String?    @map("sandbox_target")
+  sentAt            DateTime?  @map("sent_at")
+  deliveredAt       DateTime?  @map("delivered_at")
+  createdAt         DateTime   @default(now()) @map("created_at")
+  updatedAt         DateTime   @updatedAt @map("updated_at")
+
+  @@unique([campaignId, recipientEmail])
+  @@index([campaignId, status])
+  @@index([providerMessageId])
+  @@index([providerBulkId])
+  @@index([recipientEmail])
+  @@index([campaignId, createdAt])
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@map("send_logs")
+}
+
+model WebhookEvent {
+  id                String    @id @default(cuid())
+  provider          String
+  eventType         String    @map("event_type")
+  campaignId        String?   @map("campaign_id")
+  recipientEmail    String?   @map("recipient_email")
+  providerMessageId String?   @map("provider_message_id")
+  externalEventKey  String?   @unique @map("external_event_key")
+  cost              Float?
+  currency          String?
+  eventAt           DateTime? @map("event_at")
+  payload           Json
+  processed         Boolean   @default(false)
+  createdAt         DateTime  @default(now()) @map("created_at")
+
+  @@index([recipientEmail])
+  @@index([providerMessageId])
+  @@index([campaignId, eventType, createdAt])
+  @@index([eventType, createdAt])
+  @@index([createdAt])
+  @@map("webhook_events")
+}
+
+model ProviderCostLog {
+  id               String    @id @default(cuid())
+  provider         String
+  messageId        String    @unique @map("message_id")
+  bulkId           String?   @map("bulk_id")
+  recipientEmail   String    @map("recipient_email")
+  fromEmail        String?   @map("from_email")
+  statusGroup      String?   @map("status_group")
+  statusName       String?   @map("status_name")
+  errorName        String?   @map("error_name")
+  errorDescription String?   @map("error_description")
+  cost             Float     @default(0)
+  currency         String    @default("INR")
+  messageCount     Int       @default(1) @map("message_count")
+  sentAt           DateTime? @map("sent_at")
+  doneAt           DateTime? @map("done_at")
+  campaignId       String?   @map("campaign_id")
+  rawPayload       Json      @map("raw_payload")
+  syncedAt         DateTime  @default(now()) @map("synced_at")
+
+  @@index([bulkId])
+  @@index([recipientEmail])
+  @@index([campaignId])
+  @@index([sentAt])
+  @@map("provider_cost_logs")
+}
+
+model AutomationRun {
+  id             String           @id @default(cuid())
+  name           String
+  status         AutomationStatus @default(RUNNING)
+  currentStep    String           @map("current_step")
+  completedSteps String[]         @default([]) @map("completed_steps")
+  inputPayload   Json             @map("input_payload")
+  stepsState     Json             @default("[]") @map("steps_state")
+  listId         String?          @map("list_id")
+  templateId     String?          @map("template_id")
+  campaignId     String?          @map("campaign_id")
+  previewData           Json?            @map("preview_data")
+  summaryData           Json?            @map("summary_data")
+  lastError             String?          @map("last_error")
+  approvalRequestedAt   DateTime?        @map("approval_requested_at")
+  approvalRequestedById String?          @map("approval_requested_by_id")
+  approvalNote          String?          @map("approval_note")
+  rejectedAt            DateTime?        @map("rejected_at")
+  rejectedById          String?          @map("rejected_by_id")
+  rejectionReason       String?          @map("rejection_reason")
+  approvedAt            DateTime?        @map("approved_at")
+  completedAt    DateTime?        @map("completed_at")
+  createdById    String?          @map("created_by_id")
+  createdBy      User?            @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@index([createdById, createdAt])
+  @@map("automation_runs")
+}
+
+model StoredAttachment {
+  id          String   @id @default(cuid())
+  filename    String
+  contentType String   @map("content_type")
+  sizeBytes   Int      @map("size_bytes")
+  content     Bytes
+  sourceType  String   @default("upload") @map("source_type")
+  createdById String?  @map("created_by_id")
+  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("stored_attachments")
+}
+
+model BrandSettings {
+  id             String   @id @default("default")
+  brandName      String   @map("brand_name")
+  signatureText  String   @map("signature_text")
+  whatsappNumber String   @map("whatsapp_number")
+  whatsappUrl    String   @map("whatsapp_url")
+  contactEmail   String   @map("contact_email")
+  contactPhone   String   @map("contact_phone")
+  websiteUrl     String   @map("website_url")
+  attributes     Json     @default("[]")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("brand_settings")
+}
+
+model Sequence {
+  id           String               @id @default(cuid())
+  name         String
+  description  String?
+  status       SequenceStatus       @default(DRAFT)
+  listId       String?              @map("list_id")
+  list         RecipientList?       @relation(fields: [listId], references: [id], onDelete: SetNull)
+  trackReplies Boolean              @default(true) @map("track_replies")
+  pausedReason String?              @map("paused_reason")
+  createdById  String?              @map("created_by_id")
+  createdBy    User?                @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  steps        SequenceStep[]
+  enrollments  SequenceEnrollment[]
+  createdAt    DateTime             @default(now()) @map("created_at")
+  updatedAt    DateTime             @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@map("sequences")
+}
+
+model SequenceStep {
+  id               String           @id @default(cuid())
+  sequenceId       String           @map("sequence_id")
+  sequence         Sequence         @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
+  stepOrder        Int              @map("step_order")
+  type             SequenceStepType
+  templateId       String?          @map("template_id")
+  template         Template?        @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  waitHours        Int              @default(24) @map("wait_hours")
+  businessDaysOnly Boolean          @default(true) @map("business_days_only")
+  subjectOverride  String?          @map("subject_override")
+  replyInThread    Boolean          @default(true) @map("reply_in_thread")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+
+  @@unique([sequenceId, stepOrder])
+  @@index([sequenceId, stepOrder])
+  @@map("sequence_steps")
+}
+
+model SequenceEnrollment {
+  id               String           @id @default(cuid())
+  sequenceId       String           @map("sequence_id")
+  sequence         Sequence         @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
+  contactId        String?          @map("contact_id")
+  contact          Contact?         @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  recipientEmail   String           @map("recipient_email")
+  currentStepOrder Int              @default(1) @map("current_step_order")
+  status           EnrollmentStatus @default(ACTIVE)
+  stopReason       String?          @map("stop_reason")
+  nextRunAt        DateTime?        @map("next_run_at")
+  lastMessageId    String?          @map("last_message_id")
+  threadMessageIds String[]         @default([]) @map("thread_message_ids")
+  threadSubject    String?          @map("thread_subject")
+  pendingJobId     String?          @map("pending_job_id")
+  completedAt      DateTime?        @map("completed_at")
+  stoppedAt        DateTime?        @map("stopped_at")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+  replies          InboundReply[]
+
+  @@unique([sequenceId, recipientEmail])
+  @@index([status, nextRunAt])
+  @@index([recipientEmail])
+  @@map("sequence_enrollments")
+}
+
+model InboundReply {
+  id                String              @id @default(cuid())
+  provider          String
+  fromEmail         String              @map("from_email")
+  toEmail           String?             @map("to_email")
+  subject           String
+  textBody          String              @map("text_body")
+  htmlBody          String?             @map("html_body")
+  messageId         String?             @unique @map("message_id")
+  inReplyTo         String?             @map("in_reply_to")
+  referencesIds     String[]            @default([]) @map("references_ids")
+  classification    ReplyClassification @default(NEUTRAL)
+  confidence        Float               @default(0.5)
+  matchedSendLogId  String?             @map("matched_send_log_id")
+  matchedCampaignId String?             @map("matched_campaign_id")
+  enrollmentId      String?             @map("enrollment_id")
+  enrollment        SequenceEnrollment? @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
+  suppressed        Boolean             @default(false)
+  alerted           Boolean             @default(false)
+  reviewedAt        DateTime?           @map("reviewed_at")
+  reviewedById      String?             @map("reviewed_by_id")
+  receivedAt        DateTime            @default(now()) @map("received_at")
+  createdAt         DateTime            @default(now()) @map("created_at")
+
+  @@index([fromEmail, receivedAt])
+  @@index([classification, receivedAt])
+  @@index([inReplyTo])
+  @@map("inbound_replies")
+}
+
+model WarmupPlan {
+  id              String        @id @default(cuid())
+  name            String
+  status          WarmupStatus  @default(ACTIVE)
+  listId          String        @map("list_id")
+  list            RecipientList @relation(fields: [listId], references: [id], onDelete: Restrict)
+  templateId      String        @map("template_id")
+  template        Template      @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  dailySchedule   Int[]         @default([50, 100, 200, 400]) @map("daily_schedule")
+  currentDay      Int           @default(1) @map("current_day")
+  dailySentToday  Int           @default(0) @map("daily_sent_today")
+  lastSliceDate   String?       @map("last_slice_date")
+  cursorContactId String?       @map("cursor_contact_id")
+  segmentOrder    String[]      @default([]) @map("segment_order")
+  pausedByBreaker Boolean       @default(false) @map("paused_by_breaker")
+  breakerReason   String?       @map("breaker_reason")
+  createdById     String?       @map("created_by_id")
+  createdBy       User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  @@index([status, lastSliceDate])
+  @@map("warmup_plans")
+}
+
+model CircuitBreakerState {
+  id                  String    @id @default("default")
+  tripped             Boolean   @default(false)
+  reason              String?
+  bounceRate          Float     @default(0) @map("bounce_rate")
+  complaintRate       Float     @default(0) @map("complaint_rate")
+  providerBalance     Float?    @map("provider_balance")
+  bounceThreshold     Float     @default(0.02) @map("bounce_threshold")
+  complaintThreshold  Float     @default(0.001) @map("complaint_threshold")
+  minBalanceThreshold Float     @default(100) @map("min_balance_threshold")
+  windowHours         Int       @default(24) @map("window_hours")
+  trippedAt           DateTime? @map("tripped_at")
+  resumedAt           DateTime? @map("resumed_at")
+  resumedById         String?   @map("resumed_by_id")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  @@map("circuit_breaker_state")
+}
+
+model VerificationBatch {
+  id                 String                @id @default(cuid())
+  name               String
+  status             VerificationJobStatus @default(PENDING)
+  eligibleListId     String?               @map("eligible_list_id")
+  quarantineListId   String?               @map("quarantine_list_id")
+  totalCount         Int                   @default(0) @map("total_count")
+  verifiedValidCount Int                   @default(0) @map("verified_valid_count")
+  riskyCount         Int                   @default(0) @map("risky_count")
+  invalidCount       Int                   @default(0) @map("invalid_count")
+  externalProvider   String?               @map("external_provider")
+  results            Json                  @default("[]")
+  lastError          String?               @map("last_error")
+  createdById        String?               @map("created_by_id")
+  createdBy          User?                 @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt          DateTime              @default(now()) @map("created_at")
+  updatedAt          DateTime              @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@map("verification_batches")
+}
+
+model SequenceTemplate {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String   @unique
+  description String?
+  steps       Json     @default("[]")
+  isDefault   Boolean  @default(false) @map("is_default")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("sequence_templates")
+}
+
+model WarmupTemplate {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String   @unique
+  description String?
+  schedule    Json     @default("[]")
+  isDefault   Boolean  @default(false) @map("is_default")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("warmup_templates")
+}
+
+model SystemSetting {
+  key         String   @id
+  value       String   @default("")
+  encrypted   Boolean  @default(false)
+  category    String   @default("general")
+  updatedById String?  @map("updated_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([category])
+  @@map("system_settings")
+}
+
+model BrandTheme {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  name            String
+  description     String?
+  primaryColor    String   @map("primary_color")
+  accentColor     String   @map("accent_color")
+  backgroundColor String   @map("background_color")
+  surfaceColor    String   @map("surface_color")
+  textColor       String   @map("text_color")
+  isDark          Boolean  @default(false) @map("is_dark")
+  isDefault       Boolean  @default(false) @map("is_default")
+  isBuiltIn       Boolean  @default(false) @map("is_built_in")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@map("brand_themes")
+}

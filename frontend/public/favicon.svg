@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="pulseGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#146c70" />
+      <stop offset="100%" stop-color="#4c438b" />
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="7" fill="url(#pulseGrad)" />
+  <path
+    fill-rule="evenodd"
+    clip-rule="evenodd"
+    d="M7.5 9.2C7.5 8.26 8.26 7.5 9.2 7.5H16C19.5 7.5 22 9.6 22 13C22 16.4 19.5 18.5 16 18.5H11.4V23.3C11.4 23.96 10.86 24.5 10.2 24.5H8.7C8.04 24.5 7.5 23.96 7.5 23.3V9.2ZM11.4 10.7V15.3H15.7C17.4 15.3 18.4 14.4 18.4 13C18.4 11.6 17.4 10.7 15.7 10.7H11.4Z"
+    fill="white"
+  />
+  <path
+    d="M13.8 22.4H16L17.6 19.8L19.5 24.7L21.1 21.4L22.2 22.4H24.5"
+    stroke="white"
+    stroke-width="1.9"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    fill="none"
+  />
+</svg>

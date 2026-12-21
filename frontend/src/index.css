@@ -1,0 +1,231 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.workspace-glass {
+  background: radial-gradient(ellipse at 18% 0%, #c9f2ec, transparent 52%),
+    radial-gradient(ellipse at 98% 10%, #dad5ff, transparent 55%), #edf4fa;
+  background-attachment: fixed;
+}
+
+@media (hover: none) and (pointer: coarse), (max-width: 1024px) {
+  .workspace-glass {
+    background-attachment: scroll;
+  }
+}
+
+.workspace-glass > aside,
+.workspace-glass main .rounded-xl.bg-white {
+  background-color: rgb(255 255 255 / 78%);
+  border-color: rgb(255 255 255 / 88%);
+  box-shadow: inset 0 1px 0 white, 0 8px 28px rgb(41 66 98 / 7%);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.sidebar-glass {
+  background:
+    radial-gradient(circle at 0% 0%, rgb(196 244 236 / 88%), transparent 42%),
+    linear-gradient(165deg, rgb(248 250 252 / 94%), rgb(235 234 255 / 88%));
+}
+
+.workspace-glass aside [aria-current="page"] {
+  color: #115e59;
+  border-color: #0d9488;
+  background: linear-gradient(105deg, #c9eee7, #e4e7fc);
+}
+
+.workspace-glass .bg-slate-900.text-white,
+.workspace-glass button.bg-slate-900 {
+  background-image: linear-gradient(115deg, #146c70, #4c438b);
+}
+
+.workspace-glass :focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+}
+.workspace-glass main button {
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgb(255 255 255 / 60%);
+  box-shadow: inset 0 1px 0 #ffffff80, 0 2px 6px #29395814;
+  transition: transform 200ms, box-shadow 200ms, background-color 200ms;
+}
+.workspace-glass main button.bg-white { background-color: rgb(255 255 255 / 66%); }
+.workspace-glass main button:enabled:hover { transform: translateY(-2px); box-shadow: 0 4px 12px #29395824; }
+.workspace-glass main button:enabled:active { transform: scale(.95); }
+.workspace-glass main button:disabled { cursor: not-allowed; opacity: .65; }
+.workspace-glass main button[aria-busy="true"],
+.workspace-glass main button:disabled[aria-busy="true"] { cursor: wait; }
+@media (prefers-reduced-motion: reduce) {
+  .workspace-glass main button,
+  .liquid-float,
+  .liquid-orbit,
+  .dog-body,
+  .dog-tail,
+  .dog-ear-left,
+  .dog-ear-right,
+  .dog-paws,
+  .dog-drop-card,
+  .dog-eyes,
+  .dog-bark-bubble,
+  .slot-enter,
+  .notif-countdown-bar,
+  .animate-pulse,
+  .animate-bounce,
+  .animate-ping,
+  .animate-spin {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.liquid-glass {
+  background: linear-gradient(
+    145deg,
+    rgb(255 255 255 / 72%) 0%,
+    rgb(240 253 250 / 56%) 55%,
+    rgb(238 242 255 / 62%) 100%
+  );
+  border: 1px solid rgb(255 255 255 / 82%);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 92%),
+    inset 0 -1px 1px rgb(255 255 255 / 35%),
+    0 18px 44px rgb(30 58 95 / 10%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  backdrop-filter: blur(22px) saturate(145%);
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translate3d(0, 0px, 28px); }
+  50% { transform: translate3d(0, -7px, 28px); }
+}
+
+@keyframes orbitSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes dogBodyBob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes dogTailWag {
+  0%, 100% { transform: rotate(-14deg); }
+  50% { transform: rotate(22deg); }
+}
+
+@keyframes dogEarLeftBob {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-8deg); }
+}
+
+@keyframes dogEarRightBob {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(8deg); }
+}
+
+@keyframes dogPawsServe {
+  0%, 100% { transform: translateY(0px); }
+  55% { transform: translateY(8px); }
+}
+
+@keyframes dogDropCard {
+  0% { transform: translate(-50%, 0px) scale(0.84); opacity: 0; }
+  18% { transform: translate(-50%, 8px) scale(1); opacity: 1; }
+  72% { transform: translate(-50%, 72px) scale(0.96); opacity: 1; }
+  94% { transform: translate(-50%, 96px) scale(0.75); opacity: 0; }
+  100% { transform: translate(-50%, 96px) scale(0.75); opacity: 0; }
+}
+
+@keyframes dogEyeBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.12); }
+}
+
+@keyframes dogBarkPop {
+  0% { opacity: 0; transform: translateY(6px) scale(0.75); }
+  15% { opacity: 1; transform: translateY(0px) scale(1.06); }
+  80% { opacity: 1; transform: translateY(-2px) scale(1); }
+  100% { opacity: 0; transform: translateY(-8px) scale(0.9); }
+}
+
+@keyframes slotCardEnter {
+  0% { opacity: 0; transform: translateY(-10px) scale(0.95); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes notifCountdown {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+.liquid-float {
+  animation: floatSlow 4.5s ease-in-out infinite;
+}
+
+.liquid-orbit {
+  animation: orbitSpin 18s linear infinite;
+}
+
+.dog-body {
+  animation: dogBodyBob 3.2s ease-in-out infinite;
+}
+
+.dog-tail {
+  transform-box: fill-box;
+  transform-origin: 15% 85%;
+  animation: dogTailWag 0.7s ease-in-out infinite;
+}
+
+.dog-ear-left {
+  transform-box: fill-box;
+  transform-origin: 75% 15%;
+  animation: dogEarLeftBob 3.2s ease-in-out infinite;
+}
+
+.dog-ear-right {
+  transform-box: fill-box;
+  transform-origin: 25% 15%;
+  animation: dogEarRightBob 3.2s ease-in-out infinite;
+}
+
+.dog-paws {
+  transform-box: fill-box;
+  transform-origin: center top;
+  animation: dogPawsServe 3.2s ease-in-out infinite;
+}
+
+.dog-drop-card {
+  animation: dogDropCard 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.dog-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dogEyeBlink 4.4s ease-in-out infinite;
+}
+
+.dog-bark-bubble {
+  animation: dogBarkPop 1.4s ease-out forwards;
+}
+
+.slot-enter {
+  animation: slotCardEnter 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.notif-countdown-bar {
+  transform-origin: left center;
+  animation: notifCountdown 5000ms linear forwards;
+}
